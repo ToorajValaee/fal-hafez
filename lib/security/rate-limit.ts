@@ -43,7 +43,7 @@ export function enforceRateLimit(
       if (buckets.size >= MAX_BUCKETS) {
         return NextResponse.json(
           { error: 'Too many requests. Please try again later.' },
-          { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } },
+          { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } },
         );
       }
     }
@@ -52,7 +52,6 @@ export function enforceRateLimit(
   }
 
   bucket.count += 1;
-  const remaining = Math.max(0, limit - bucket.count);
   const resetSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
 
   if (bucket.count > limit) {
@@ -66,13 +65,12 @@ export function enforceRateLimit(
           'X-RateLimit-Remaining': '0',
           'X-RateLimit-Reset': String(Math.ceil(bucket.resetAt / 1000)),
           'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
         },
       },
     );
   }
 
-  // Successful responses receive rate-limit metadata in their route handlers
-  // only when the handler needs it; rejection is enforced centrally here.
-  void remaining;
+  // The route handler continues only when this request is within its limit.
   return null;
 }
