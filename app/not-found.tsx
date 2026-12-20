@@ -1,0 +1,1 @@
+import Link from 'next/link';export default function NotFound(){return <section className="wrap page-center"><div className="section-heading"><span className="eyebrow">✦ صفحه پیدا نشد ✦</span><h1>این برگ از دیوان نیست</h1><p>به صفحهٔ اصلی بازگرد.</p><Link className="gold-btn" href="/">بازگشت به فال حافظ</Link></div></section>}

@@ -1,0 +1,5 @@
+import Link from 'next/link';
+import {Ghazal,faNum} from '@/lib/poems';
+import {SaveButton,ShareButton,RandomButton} from './actions';
+export function PoemCard({poem,compact=false}:{poem:Ghazal,compact?:boolean}){return <article className={'poem-sheet '+(compact?'compact':'')}><div className="sheet-corner tl">✧</div><div className="sheet-corner tr">✧</div><div className="sheet-eyebrow">از دیوان خواجه حافظ شیرازی</div><h2>{compact?'غزل شمارهٔ '+faNum(poem.id):poem.title}</h2><div className="poem-verses">{poem.couplets.map((pair,i)=><div className="couplet" key={i}>{pair.map((line,j)=><p key={j}>{line}</p>)}</div>)}</div><div className="sheet-flower">✦ ❈ ✦</div><div className="sheet-corner bl">✧</div><div className="sheet-corner br">✧</div></article>}
+export function PoemTools({poem,fortune=false}:{poem:Ghazal,fortune?:boolean}){return <div className="poem-tools"><span className="mobile-fortune-action">{fortune&&<RandomButton>فال دوباره</RandomButton>}</span><SaveButton id={poem.id}/><ShareButton title={poem.title}/><Link className="outline-btn" href={'/divan/'+poem.id}>صفحهٔ غزل {faNum(poem.id)}</Link></div>}

@@ -1,0 +1,2 @@
+import type {MetadataRoute} from 'next';import {poems,baseUrl} from '@/lib/poems';
+export default function sitemap():MetadataRoute.Sitemap{return [{url:baseUrl,changeFrequency:'weekly',priority:1},{url:baseUrl+'/divan',changeFrequency:'weekly',priority:.9},{url:baseUrl+'/about',changeFrequency:'monthly',priority:.5},{url:baseUrl+'/embed',changeFrequency:'monthly',priority:.4},...poems.map(p=>({url:`${baseUrl}/divan/${p.id}`,changeFrequency:'monthly' as const,priority:.7}))]}
