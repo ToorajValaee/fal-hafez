@@ -5,7 +5,7 @@ Production-oriented Persian RTL web app based on the 24 supplied Figma-exported 
 ## Features
 
 - Responsive mobile, tablet, desktop UI; bottom navigation on mobile; Persian RTL design
-- Random cryptographically seeded fortune via `GET /api/random`
+- Random fortune via `GET /api/random`
 - 494 ghazals parsed from the provided spreadsheet (number 11 is missing in the source)
 - SEO-friendly server-rendered poem pages at `/divan/[id]`; `generateStaticParams`, unique metadata, canonical URLs, schema.org CreativeWork JSON-LD
 - Search by poem text or number-like title, pagination, saved poems using localStorage
@@ -18,7 +18,7 @@ Production-oriented Persian RTL web app based on the 24 supplied Figma-exported 
 Requires Node.js 20.9 or newer.
 
 ```bash
-npm install
+npm ci
 cp .env.example .env.local
 # edit .env.local to your actual public domain
 npm run dev
@@ -52,9 +52,9 @@ The widget is independent of the site's navigation. Do **not** configure a restr
 
 - `GET /api/random` → `{ "id": 123 }`, not cached.
 - `GET /api/ghazals?q=عشق&page=1&limit=20` → paginated poem objects, `total`, `page`. Search is Unicode-normalized and capped at 200 characters. CORS `*` enabled for this read-only endpoint.
-- `GET /api/ghazals?ids=1,2,3` → summaries used by saved page. CORS only provided on the public search endpoint.
+- `GET /api/ghazals?ids=1,2,3` → summaries used by saved page. CORS `*` enabled.
 
-For heavy external traffic or commercial use, add caching, rate limits, monitoring, analytics and a privacy policy to your infrastructure. Saved poems are **per device/browser**; they are not synchronized between users. No account or authentication is implemented.
+Saved poems are **per device/browser**; they are not synchronized between users. No account or authentication is implemented.
 
 ## Dataset attribution
 
@@ -82,7 +82,8 @@ To change poems, update `lib/ghazals.json` while retaining `{id,title,couplets}`
 4. Test embedding from a separate website under another origin and measure page performance.
 
 ## v1.1 mobile and search improvements
-Mobile (up to 600px): persistent footer credit, themed RTL hamburger dialog, fixed bottom navigation and primary actions, sticky catalog search, safe-area spacing. Desktop/tablet layouts retain original navigation. Search supports Persian, Arabic and Latin digits, number labels, normalized text and multiword matching; shared by catalog and API. Number 11 remains absent from the source. Search and TypeScript syntax tested; browser and production build verification still required.
+
+Mobile (up to 600px): persistent footer credit, themed RTL hamburger dialog, fixed bottom navigation and primary actions, sticky catalog search, safe-area spacing. Desktop/tablet layouts retain original navigation. Search supports Persian, Arabic and Latin digits, number labels, normalized text and multiword matching; shared by catalog and API. Number 11 remains absent from the source.
 
 ## Docker Compose (v1.2)
 
@@ -98,4 +99,22 @@ docker compose logs -f fal-hafez
 
 Open http://localhost:3000. The default bind address is loopback; use a host reverse proxy for public HTTPS, or set BIND_ADDRESS=0.0.0.0 for direct network access. If changing APP_PORT for local use, also change NEXT_PUBLIC_SITE_URL to match. For production, configure DNS and TLS at your reverse proxy and preserve third-party iframe access to /widget. Rebuild after changing the public URL or poem data (`docker compose up -d --build`). Stop with `docker compose down`.
 
-The multi-stage Dockerfile uses Node 22, Next.js standalone output, and a non-root runtime user. Compose includes an HTTP health check and restart policy. The supplied source has no npm lockfile; the first build resolves dependencies with npm install. For reproducible builds, generate and commit package-lock.json using npm install, then subsequent Docker builds use npm ci. Docker execution was not verified in the authoring environment.
+The multi-stage Dockerfile uses Node 22, Next.js standalone output, and a non-root runtime user. Compose includes an HTTP health check and restart policy. The project includes package-lock.json; use npm ci for reproducible builds.
+
+## Application-layer security patch
+
+This branch adds defense-in-depth controls inside Next.js, behind Traefik:
+
+| API endpoint | Limit per IP |
+|---|---:|
+| `GET /api/random` | 30 requests/minute |
+| `GET /api/ghazals` | 60 requests/minute |
+| `GET /api/ghazals/[id]` | 120 requests/minute |
+
+Excess requests receive HTTP 429 and a Retry-After header. Request validation rejects malformed ghazal IDs, more than 100 IDs in a batch, search strings longer than 200 characters, invalid limits and invalid page values.
+
+The in-memory limiter is per Node.js process and resets on restart. It is suitable as a baseline for one app container; use shared Redis storage before scaling to multiple replicas. It keys clients from X-Real-IP only. Configure Traefik to overwrite that header from the actual client connection, and keep the app port private so clients cannot bypass the proxy or spoof the header.
+
+Security headers include a nonce-based Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and HSTS in production. CSP permits third-party framing only on /widget so the existing embed feature continues to work. Nonce-based CSP requires request-time HTML rendering in Next.js; verify the SEO page rendering mode and performance in the production build. Public poem APIs remain unauthenticated and CORS-enabled by design because they expose read-only public content.
+
+See [SECURITY.md](SECURITY.md) for deployment requirements and limitations. These controls reduce common application-layer risks but do not guarantee immunity from all attacks.
