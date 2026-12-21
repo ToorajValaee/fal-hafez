@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Navigation, Footer } from './components/chrome';
 import { baseUrl } from '@/lib/poems';
+// Request-time rendering is required for the middleware's per-response CSP nonce.
+export const dynamic = 'force-dynamic';
 export const viewport: Viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#15152b'};
 export const metadata: Metadata={
  metadataBase:new URL(baseUrl),
