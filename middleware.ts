@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
+  // Do not attach request-specific HTML CSP to API responses or static assets.
   const nonceBytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = btoa(String.fromCharCode(...nonceBytes));
   const isWidget = request.nextUrl.pathname === '/widget' || request.nextUrl.pathname.startsWith('/widget/');
@@ -26,6 +27,7 @@ export function middleware(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 
   response.headers.set('Content-Security-Policy', csp);
+  response.headers.set('Cache-Control', 'private, no-store');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('X-DNS-Prefetch-Control', 'on');
@@ -39,5 +41,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api/|_next/|assets/|fonts/|favicon\[.]|apple-icon\[.]|icon-|og-image\[.]|embed\[.]js|robots\[.]txt|sitemap\[.]xml|manifest\[.]webmanifest).*)'],
 };
